@@ -10,7 +10,7 @@
     "description": "Aoede is a Discord music bot that directly streams from Spotify to Discord. The only interface is Spotify itself.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:ubuntu": "ghcr.io/ptero-eggs/yolks:ubuntu"
+        "ghcr.io/pterodactyl/yolks:ubuntu": "ghcr.io/pterodactyl/yolks:ubuntu"
     },
     "file_denylist": [],
     "startup": "./aoede",

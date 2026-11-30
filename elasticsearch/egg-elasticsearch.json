@@ -10,7 +10,7 @@
     "description": "Elasticsearch is a distributed, RESTful search and analytics engine capable of addressing a growing number of use cases. As the heart of the Elastic Stack, it centrally stores your data for lightning fast search, fine‑tuned relevancy, and powerful analytics that scale with ease.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:debian": "ghcr.io/ptero-eggs/yolks:debian"
+        "ghcr.io/pterodactyl/yolks:debian_bookworm": "ghcr.io/pterodactyl/yolks:debian_bookworm"
     },
     "file_denylist": [],
     "startup": "./bin/elasticsearch -E network.host=0.0.0.0 -E http.port={{SERVER_PORT}} -E discovery.type={{DISCOVERY_SEED_HOSTS}}",

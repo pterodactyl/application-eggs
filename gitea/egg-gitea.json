@@ -10,7 +10,7 @@
     "description": "Gitea is a community managed lightweight code hosting solution written in Go. It is published under the MIT license.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:debian": "ghcr.io/ptero-eggs/yolks:debian"
+        "ghcr.io/pterodactyl/yolks:debian_bookworm": "ghcr.io/pterodactyl/yolks:debian_bookworm"
     },
     "file_denylist": [],
     "startup": "./gitea web -p {{SERVER_PORT}} -c ./app.ini",

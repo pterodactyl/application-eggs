@@ -10,7 +10,7 @@
     "description": "The open and composable observability and data visualization platform.\r\nVisualize metrics, logs, and traces from multiple sources like Prometheus, Loki, Elasticsearch, InfluxDB, Postgres and many more.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:debian": "ghcr.io/ptero-eggs/yolks:debian"
+        "ghcr.io/pterodactyl/yolks:debian_bookworm": "ghcr.io/pterodactyl/yolks:debian_bookworm"
     },
     "file_denylist": [],
     "startup": "./bin/grafana server web",
