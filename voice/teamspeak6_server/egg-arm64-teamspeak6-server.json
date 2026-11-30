@@ -23,7 +23,7 @@
     "scripts": {
         "installation": {
             "script": "cd \/mnt\/server\r\n\r\napt-get update\r\napt-get install -y jq bzip2\r\n\r\nver=\"$TS_VERSION\"\r\nif [ -z \"$ver\" ] || [ \"$ver\" = \"latest\" ]; then\r\n    json=$(curl -sSL https:\/\/api.github.com\/repos\/teamspeak\/teamspeak6-server\/releases\/latest)\r\nelse\r\n    json=$(curl -sSL https:\/\/api.github.com\/repos\/teamspeak\/teamspeak6-server\/releases\/tags\/$ver 2>\/dev\/null)\r\n    if echo \"$json\" | grep -q \"Not Found\"; then\r\n        altver=$(echo \"$ver\" | sed 's\/-\/\\\/\/')\r\n        json=$(curl -sSL https:\/\/api.github.com\/repos\/teamspeak\/teamspeak6-server\/releases\/tags\/$altver 2>\/dev\/null)\r\n    fi\r\nfi\r\n\r\nif echo \"$json\" | grep -q \"Not Found\"; then\r\n    echo \"Not found: $ver\"\r\n    exit 1\r\nfi\r\n\r\nurl=$(echo \"$json\" | jq -r '.assets | map(select((.name | contains(\"linux_amd64\")) and (.name | endswith(\".tar.bz2\"))))[0].browser_download_url')\r\n\r\nif [ -z \"$url\" ] || [ \"$url\" = \"null\" ]; then\r\n    echo \"Not found: $ver\"\r\n    exit 1\r\nfi\r\n\r\ncurl -sSL \"$url\" | tar xj --strip-components=1\r\necho \"Installed\"",
-            "container": "ghcr.io\/ptero-eggs\/installers:debian",
+            "container": "ghcr.io\/pterodactyl\/installers:debian_bookworm",
             "entrypoint": "bash"
         }
     },
