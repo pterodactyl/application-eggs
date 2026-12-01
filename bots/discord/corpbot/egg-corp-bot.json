@@ -10,7 +10,7 @@
     "description": "A very clumsy python bot for discord \r\n\r\nhttps://github.com/corpnewt/CorpBot.py",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:python_3.8": "ghcr.io/ptero-eggs/yolks:python_3.8"
+        "ghcr.io/pterodactyl/yolks:python_3.8_debian": "ghcr.io/pterodactyl/yolks:python_3.8_debian"
     },
     "file_denylist": [],
     "startup": "/usr/local/bin/python Main.py",

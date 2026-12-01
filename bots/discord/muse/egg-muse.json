@@ -10,7 +10,7 @@
     "description": "\ud83c\udfa7 a self-hosted midwestern Discord music bot that doesn't suck",
     "features": null,
     "docker_images": {
-        "ghcr.io\/ptero-eggs\/yolks:nodejs_20": "ghcr.io\/ptero-eggs\/yolks:nodejs_20"
+        "ghcr.io\/pterodactyl\/yolks:nodejs_20_debian": "ghcr.io\/pterodactyl\/yolks:nodejs_20_debian"
     },
     "file_denylist": [],
     "startup": "npm start",

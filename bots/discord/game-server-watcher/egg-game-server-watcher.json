@@ -10,7 +10,7 @@
     "description": "A simple discord/telegram/slack bot that can be hosted on a free service to monitor your game servers and players in style. 😎",
     "features": null,
     "docker_images": {
-        "Node.js 20": "ghcr.io/ptero-eggs/yolks:nodejs_20"
+        "Node.js 20": "ghcr.io/pterodactyl/yolks:nodejs_20_debian"
     },
     "file_denylist": [],
     "startup": "env PORT={{SERVER_PORT}} /usr/local/bin/node /home/container/dist/server.js",

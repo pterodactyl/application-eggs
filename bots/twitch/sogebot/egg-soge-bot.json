@@ -10,7 +10,7 @@
     "description": "sogeBot - Free Twitch Bot built on Node.js https://sogebot.xyz/",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:nodejs_18": "ghcr.io/ptero-eggs/yolks:nodejs_18"
+        "ghcr.io/pterodactyl/yolks:nodejs_18_debian": "ghcr.io/pterodactyl/yolks:nodejs_18_debian"
     },
     "file_denylist": [],
     "startup": "npm start",

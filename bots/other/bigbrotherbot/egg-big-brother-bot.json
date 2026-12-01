@@ -10,7 +10,7 @@
     "description": "Big Brother Bot B3 is a complete and total server administration package for online games. B3 is designed primarily to keep your server free from the derelicts of online gaming, but offers more, much more.\r\n\r\nhttps://github.com/BigBrotherBot/big-brother-bot",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:python_2.7": "ghcr.io/ptero-eggs/yolks:python_2.7"
+        "ghcr.io/pterodactyl/yolks:python_2.7": "ghcr.io/pterodactyl/yolks:python_2.7"
     },
     "file_denylist": [],
     "startup": "python b3_run.py",

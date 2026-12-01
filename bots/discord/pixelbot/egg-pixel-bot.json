@@ -10,7 +10,7 @@
     "description": "A Discord bot written in Python using discord.py\r\n\r\nhttps://github.com/Ispira/pixel-bot",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:python_3.7": "ghcr.io/ptero-eggs/yolks:python_3.7"
+        "ghcr.io/pterodactyl/yolks:python_3.7_debian": "ghcr.io/pterodactyl/yolks:python_3.7_debian"
     },
     "file_denylist": [],
     "startup": "/usr/local/bin/python bot.py",

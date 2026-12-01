@@ -10,7 +10,7 @@
     "description": "The fragforce discord bot.\r\n\r\nlocated at https://github.com/fragforce/fragbot",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:alpine": "ghcr.io/ptero-eggs/yolks:alpine"
+        "ghcr.io/pterodactyl/yolks:alpine_tini": "ghcr.io/pterodactyl/yolks:alpine_tini"
     },
     "file_denylist": [],
     "startup": "./fragbot",

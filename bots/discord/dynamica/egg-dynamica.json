@@ -10,7 +10,7 @@
     "description": "An easy-to-use dynamic voice channel bot.",
     "features": null,
     "docker_images": {
-        "Nodejs 18": "ghcr.io/ptero-eggs/yolks:nodejs_18"
+        "Nodejs 18": "ghcr.io/pterodactyl/yolks:nodejs_18_debian"
     },
     "file_denylist": [],
     "startup": "npx prisma migrate deploy \u0026\u0026 yarn start",

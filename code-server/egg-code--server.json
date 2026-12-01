@@ -10,11 +10,11 @@
     "description": "Run VS Code on any machine anywhere and access it in the browser.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:nodejs_12": "ghcr.io/ptero-eggs/yolks:nodejs_12",
-        "ghcr.io/ptero-eggs/yolks:nodejs_14": "ghcr.io/ptero-eggs/yolks:nodejs_14",
-        "ghcr.io/ptero-eggs/yolks:nodejs_16": "ghcr.io/ptero-eggs/yolks:nodejs_16",
-        "ghcr.io/ptero-eggs/yolks:nodejs_17": "ghcr.io/ptero-eggs/yolks:nodejs_17",
-        "ghcr.io/ptero-eggs/yolks:nodejs_18": "ghcr.io/ptero-eggs/yolks:nodejs_18"
+        "ghcr.io/pterodactyl/yolks:nodejs_12_debian": "ghcr.io/pterodactyl/yolks:nodejs_12_debian",
+        "ghcr.io/pterodactyl/yolks:nodejs_14_debian": "ghcr.io/pterodactyl/yolks:nodejs_14_debian",
+        "ghcr.io/pterodactyl/yolks:nodejs_16_debian": "ghcr.io/pterodactyl/yolks:nodejs_16_debian",
+        "ghcr.io/pterodactyl/yolks:nodejs_17_debian": "ghcr.io/pterodactyl/yolks:nodejs_17_debian",
+        "ghcr.io/pterodactyl/yolks:nodejs_18_debian": "ghcr.io/pterodactyl/yolks:nodejs_18_debian"
     },
     "file_denylist": [],
     "startup": "sh .local/lib/code-server-{{VERSION}}/bin/code-server",
