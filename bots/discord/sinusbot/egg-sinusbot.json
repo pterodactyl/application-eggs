@@ -10,7 +10,7 @@
     "description": "Musicbot for Discord and Teamspeak.",
     "features": null,
     "docker_images": {
-        "sinusbot": "ghcr.io/ptero-eggs/yolks:bot_sinusbot"
+        "sinusbot": "ghcr.io/pterodactyl/yolks:bot_sinusbot"
     },
     "file_denylist": [],
     "startup": "./sinusbot --override-password=\"${OVERRIDE_PASSWORD}\"",

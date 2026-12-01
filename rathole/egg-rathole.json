@@ -10,7 +10,7 @@
     "description": "A lightweight and high-performance reverse proxy for NAT traversal, written in Rust. An alternative to frp and ngrok.",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:rust_latest": "ghcr.io/ptero-eggs/yolks:rust_latest"
+        "ghcr.io/pterodactyl/yolks:rust_latest": "ghcr.io/pterodactyl/yolks:rust_latest"
     },
     "file_denylist": [],
     "startup": "./rathole server.toml",

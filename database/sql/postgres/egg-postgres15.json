@@ -10,7 +10,7 @@
     "description": "A default Postgres install that is not really editable.",
     "features": [],
     "docker_images": {
-        "ghcr.io\/ptero-eggs\/yolks:postgres_15": "ghcr.io\/ptero-eggs\/yolks:postgres_15"
+        "ghcr.io\/pterodactyl\/yolks:postgres_15": "ghcr.io\/pterodactyl\/yolks:postgres_15"
     },
     "file_denylist": [],
     "startup": "postgres  -D \/home\/container\/postgres_db\/ & wait-port;  psql -h127.0.0.1 -p{{SERVER_PORT}} --dbname postgres",

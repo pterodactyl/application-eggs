@@ -10,11 +10,11 @@
     "description": "MariaDB is a community-developed, commercially supported fork of the MySQL relational database management system, intended to remain free and open-source software under the GNU General Public.",
     "features": null,
     "docker_images": {
-        "MariaDB 11.8 LTS": "ghcr.io\/ptero-eggs\/yolks:mariadb_11.8",
-        "MariaDB 11.6": "ghcr.io\/ptero-eggs\/yolks:mariadb_11.6",
-        "MariaDB 11.4 LTS": "ghcr.io\/ptero-eggs\/yolks:mariadb_11.4",
-        "MariaDB 10.11 LTS": "ghcr.io\/ptero-eggs\/yolks:mariadb_10.11",
-        "MariaDB 10.6 LTS": "ghcr.io\/ptero-eggs\/yolks:mariadb_10.6"
+        "MariaDB 11.8 LTS": "ghcr.io\/pterodactyl\/yolks:mariadb_11.8",
+        "MariaDB 11.6": "ghcr.io\/pterodactyl\/yolks:mariadb_11.6",
+        "MariaDB 11.4 LTS": "ghcr.io\/pterodactyl\/yolks:mariadb_11.4",
+        "MariaDB 10.11 LTS": "ghcr.io\/pterodactyl\/yolks:mariadb_10.11",
+        "MariaDB 10.6 LTS": "ghcr.io\/pterodactyl\/yolks:mariadb_10.6"
     },
     "file_denylist": [],
     "startup": "${MARIADB_EXECUTABLE}",

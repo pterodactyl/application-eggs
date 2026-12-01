@@ -10,7 +10,7 @@
     "description": "The stupid chatbot parkertron by Parkervcp.\r\n\r\nhttps://github.com/parkervcp/parkertron",
     "features": null,
     "docker_images": {
-        "ghcr.io/ptero-eggs/yolks:bot_parkertron": "ghcr.io/ptero-eggs/yolks:bot_parkertron"
+        "ghcr.io/pterodactyl/yolks:bot_parkertron": "ghcr.io/pterodactyl/yolks:bot_parkertron"
     },
     "file_denylist": [],
     "startup": "./parkertron",

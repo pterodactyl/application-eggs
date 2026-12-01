@@ -10,11 +10,11 @@
     "description": "RabbitMQ is a feature rich, multi-protocol messaging broker.",
     "features": null,
     "docker_images": {
-        "ghcr.io\/ptero-eggs\/yolks:erlang_22": "ghcr.io\/ptero-eggs\/yolks:erlang_22",
-        "ghcr.io\/ptero-eggs\/yolks:erlang_23": "ghcr.io\/ptero-eggs\/yolks:erlang_23",
-        "ghcr.io\/ptero-eggs\/yolks:erlang_24": "ghcr.io\/ptero-eggs\/yolks:erlang_24",
-        "ghcr.io\/ptero-eggs\/yolks:erlang_25": "ghcr.io\/ptero-eggs\/yolks:erlang_25",
-        "ghcr.io\/ptero-eggs\/yolks:erlang_26": "ghcr.io\/ptero-eggs\/yolks:erlang_26"
+        "ghcr.io\/pterodactyl\/yolks:erlang_22": "ghcr.io\/pterodactyl\/yolks:erlang_22",
+        "ghcr.io\/pterodactyl\/yolks:erlang_23": "ghcr.io\/pterodactyl\/yolks:erlang_23",
+        "ghcr.io\/pterodactyl\/yolks:erlang_24": "ghcr.io\/pterodactyl\/yolks:erlang_24",
+        "ghcr.io\/pterodactyl\/yolks:erlang_25": "ghcr.io\/pterodactyl\/yolks:erlang_25",
+        "ghcr.io\/pterodactyl\/yolks:erlang_26": "ghcr.io\/pterodactyl\/yolks:erlang_26"
     },
     "file_denylist": [],
     "startup": ".\/sbin\/rabbitmq-server",
