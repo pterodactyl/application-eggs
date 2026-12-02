@@ -1,0 +1,132 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-02T10:00:00+01:00",
+    "name": "VoySpeak Server",
+    "author": "support@voyspeak.com",
+    "description": "VoySpeak is a voice server based on TeaSpeak with built-in music bots, a music web panel and a web client (WebRTC). Without a license key it runs one virtual server with up to 500 slots.",
+    "features": null,
+    "docker_images": {
+        "ghcr.io/pterodactyl/yolks:debian_bookworm": "ghcr.io/pterodactyl/yolks:debian_bookworm"
+    },
+    "file_denylist": [],
+    "startup": "./VoySpeakServer -Pvoice.default_port={{SERVER_PORT}} -Pbinding.query.port={{QUERY_PORT}} -Pbinding.file.port={{FILE_PORT}} -Pmusic.enabled={{MUSIC_ENABLED}} -Pmusic.web_panel.enabled={{WEBPANEL_ENABLED}} -Pmusic.web_panel.port={{WEBPANEL_PORT}} -Pweb.webrtc.port_min={{RTC_PORT_MIN}} -Pweb.webrtc.port_max={{RTC_PORT_MAX}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"Terminal pipe started\"\r\n}",
+        "logs": "{}",
+        "stop": "shutdown now Server stopped"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# VoySpeak Server - installation script\n#\n# Downloads the official Linux package from repo.voyspeak.com, checks its SHA-256 checksum and unpacks it into\n# /mnt/server. A reinstall updates the program and keeps config.yml, the database, license.key, files/, logs/,\n# certs/ and own changes to providers/*.ini.\nset -euo pipefail\n\nmkdir -p /mnt/server\ncd /mnt/server\n\ncase \"${CHANNEL:-release}\" in\n    release)  BASE=\"https://repo.voyspeak.com/server/linux/amd64_stable\" ;;\n    betatest) BASE=\"https://repo.voyspeak.com/server/betatest/linux/amd64_stable\" ;;\n    *) echo \"CHANNEL must be release or betatest\"; exit 1 ;;\nesac\n\nVERSION=\"${VOYSPEAK_VERSION:-latest}\"\nif [[ -z \"${VERSION}\" || \"${VERSION}\" == \"latest\" ]]; then\n    VERSION=\"$(curl -fsSL --retry 3 \"${BASE}/latest\" | tr -d '[:space:]')\"\nfi\nif [[ ! \"${VERSION}\" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then\n    echo \"Invalid version: ${VERSION}\"; exit 1\nfi\n\nFILE=\"VoySpeak-${VERSION}-linux-amd64.tar.gz\"\necho \"Installing VoySpeak Server ${VERSION} (${CHANNEL:-release})\"\nTMP=\"$(mktemp -d)\"\ncurl -fsSL --retry 3 -o \"${TMP}/${FILE}\" \"${BASE}/${FILE}\"\ncurl -fsSL --retry 3 -o \"${TMP}/${FILE}.sha256\" \"${BASE}/${FILE}.sha256\"\n(cd \"${TMP}\" && sha256sum -c \"${FILE}.sha256\")\n\n# Keep own provider configuration on reinstall\nEXCLUDE=()\nfor ini in providers/config_ffmpeg.ini providers/config_youtube.ini; do\n    [[ -f \"${ini}\" ]] && EXCLUDE+=(--exclude=\"${ini}\")\ndone\n# Program files of the package replace the old ones\nrm -rf libs resources geoloc webpanel\ntar -xzf \"${TMP}/${FILE}\" -C /mnt/server \"${EXCLUDE[@]}\"\nrm -rf \"${TMP}\"\n# Start scripts and systemd unit of the package are not used in Pterodactyl\nrm -f teastart.sh teastart_minimal.sh voyspeak.service\nchmod 755 VoySpeakServer install_music.sh\n\n# Music bots: ffmpeg comes from the yolk image, yt-dlp goes to providers/bin (checksum checked by install_music.sh)\nmkdir -p providers/bin\nprintf '#!/bin/sh\\n# ffmpeg of the Pterodactyl image\\nexec ffmpeg \"$@\"\\n' > providers/bin/ffmpeg-system\nchmod 755 providers/bin/ffmpeg-system\nif [[ \"${MUSIC_ENABLED:-1}\" == \"1\" ]]; then\n    bash ./install_music.sh yt-dlp || echo \"yt-dlp could not be installed, the YouTube provider will not work.\"\nfi\n\nif [[ -n \"${VOYSPEAK_LICENSE:-}\" ]]; then\n    printf '%s\\n' \"${VOYSPEAK_LICENSE}\" > license.key\n    chmod 600 license.key\n    echo \"license.key written.\"\nfi\n\necho \"Installation complete. The first start prints the serveradmin query login, its password and the privilege key in the console. Save them, they are shown only once.\"",
+            "container": "ghcr.io/pterodactyl/installers:debian_bookworm",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Version",
+            "description": "VoySpeak server version, e.g. 2.7.8, or latest. Reinstall the server to update.",
+            "env_variable": "VOYSPEAK_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|regex:/^(latest|[0-9]+\\.[0-9]+\\.[0-9]+)$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Release channel",
+            "description": "release or betatest.",
+            "env_variable": "CHANNEL",
+            "default_value": "release",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:release,betatest",
+            "field_type": "text"
+        },
+        {
+            "name": "Query port",
+            "description": "ServerQuery port (TCP). Needs an allocation with this port.",
+            "env_variable": "QUERY_PORT",
+            "default_value": "10101",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "File transfer port",
+            "description": "File transfer port (TCP). Needs an allocation with this port.",
+            "env_variable": "FILE_PORT",
+            "default_value": "30303",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Music web panel port",
+            "description": "Port of the music web panel (TCP, login with the query credentials). Needs an allocation with this port.",
+            "env_variable": "WEBPANEL_PORT",
+            "default_value": "8180",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "WebRTC port range start",
+            "description": "First UDP port for audio in the web client. Every port of the range needs an allocation.",
+            "env_variable": "RTC_PORT_MIN",
+            "default_value": "50000",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "WebRTC port range end",
+            "description": "Last UDP port for audio in the web client (inclusive).",
+            "env_variable": "RTC_PORT_MAX",
+            "default_value": "50019",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|integer|between:1024,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Music bots",
+            "description": "Enable the music bots (1 = on, 0 = off).",
+            "env_variable": "MUSIC_ENABLED",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Music web panel",
+            "description": "Enable the music web panel (1 = on, 0 = off).",
+            "env_variable": "WEBPANEL_ENABLED",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "License key",
+            "description": "Optional VoySpeak license key (GTS-...), written to license.key during installation. You can also upload license.key with the file manager. Without a license one virtual server with up to 500 slots.",
+            "env_variable": "VOYSPEAK_LICENSE",
+            "default_value": "",
+            "user_viewable": false,
+            "user_editable": false,
+            "rules": "nullable|string|max:4096",
+            "field_type": "text"
+        }
+    ]
+}
