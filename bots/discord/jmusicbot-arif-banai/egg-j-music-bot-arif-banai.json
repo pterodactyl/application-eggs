@@ -1,0 +1,272 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-06T19:55:00+00:00",
+    "name": "JMusicBot (arif-banai fork)",
+    "author": "CHANGE_ME@example.com",
+    "description": "A maintained fork of JMusicBot (Java 25): slash commands, Spotify links, Bilibili and an optional auto-update to the newest GitHub release.",
+    "features": null,
+    "docker_images": {
+        "ghcr.io/pterodactyl/yolks:java_25": "ghcr.io/pterodactyl/yolks:java_25"
+    },
+    "file_denylist": [],
+    "startup": "bash ./launcher.sh",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"Finished Loading\"\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/bash\n# JMusicBot (arif-banai fork) Installation Script\n#\n# Server Files: /mnt/server\napt update\napt install -y curl ca-certificates\n\nmkdir -p /mnt/server/Playlists\ncd /mnt/server\n\n# The launcher handles auto-update, token check, settings and start.\ncat > launcher.sh <<'LAUNCHER_EOF'\n#!/bin/bash\n# JMusicBot launcher for Pterodactyl\n#   1) optional auto-update / pinned version from GitHub releases\n#   2) checks the Discord token BEFORE starting (the bot itself exits silently with code 0 on an invalid token)\n#   3) passes all panel settings to the bot as environment variables (no editing of config.txt)\n#   4) starts the bot with RAM limits derived from the server's memory limit\n# \"--no-start\" = only install/update (used by the installer).\n\nREPO=\"${GITHUB_REPO:-arif-banai/MusicBot}\"\nJAR=\"JMusicBot.jar\"\nVERSION_FILE=\".jmusicbot-version\"\nTMP_JAR=\".JMusicBot.download\"\nCONFIG=\"config.txt\"\n\nlog()  { echo -e \"\\033[1;36m[Launcher]\\033[0m $*\"; }\nwarn() { echo -e \"\\033[1;33m[Launcher]\\033[0m $*\"; }\nfail() { echo -e \"\\033[1;31m[Launcher] ERROR:\\033[0m $*\" >&2; }\n\n# ======================= 1) Install / update =======================\n\n# Latest release tag via the /releases/latest redirect (no API, no rate limit, ignores pre-releases)\nlatest_tag() {\n    curl -fsSIL --max-time 20 -o /dev/null -w '%{url_effective}' \\\n        \"https://github.com/${REPO}/releases/latest\" 2>/dev/null | sed -n 's#.*/releases/tag/##p'\n}\n\n# $1 = tag (e.g. v0.9.0). Downloads, validates and installs the jar.\ndownload_release() {\n    local tag=\"$1\" ver=\"${1#v}\" url\n    url=\"https://github.com/${REPO}/releases/download/${tag}/JMusicBot-${ver}.jar\"\n    rm -f \"$TMP_JAR\"\n    if ! curl -fsSL --retry 3 --max-time 300 -o \"$TMP_JAR\" \"$url\"; then\n        # Fallback: any .jar asset of this release via the API\n        url=$(curl -fsSL --max-time 20 \"https://api.github.com/repos/${REPO}/releases/tags/${tag}\" 2>/dev/null \\\n            | grep -o '\"browser_download_url\": *\"[^\"]*\\.jar\"' | head -n1 | sed -E 's/.*\"(https[^\"]*)\"$/\\1/')\n        if [ -z \"$url\" ] || ! curl -fsSL --retry 3 --max-time 300 -o \"$TMP_JAR\" \"$url\"; then\n            rm -f \"$TMP_JAR\"; return 1\n        fi\n    fi\n    # Sanity check: plausible size + ZIP/JAR magic bytes\n    if [ -s \"$TMP_JAR\" ] && [ \"$(stat -c%s \"$TMP_JAR\")\" -gt 1000000 ] && [ \"$(head -c2 \"$TMP_JAR\")\" = \"PK\" ]; then\n        [ -f \"$JAR\" ] && cp -f \"$JAR\" \"JMusicBot.previous.jar\"\n        mv -f \"$TMP_JAR\" \"$JAR\"\n        echo \"$ver\" > \"$VERSION_FILE\"\n        return 0\n    fi\n    rm -f \"$TMP_JAR\"; return 1\n}\n\n# true if $1 < $2\nver_lt() { [ \"$1\" != \"$2\" ] && [ \"$(printf '%s\\n%s\\n' \"$1\" \"$2\" | sort -V | head -n1)\" = \"$1\" ]; }\n\n# Migrate legacy jar name (JMusicBot-x.y.z.jar -> JMusicBot.jar)\nif [ ! -f \"$JAR\" ]; then\n    old=$(ls -1 JMusicBot-*.jar 2>/dev/null | sort -V | tail -n1)\n    if [ -n \"$old\" ]; then\n        mv -f \"$old\" \"$JAR\"\n        v=\"${old#JMusicBot-}\"; echo \"${v%.jar}\" > \"$VERSION_FILE\"\n        log \"Adopted existing version ${v%.jar}.\"\n    fi\nfi\nrm -f JMusicBot-*.jar\n\nCURRENT=$(cat \"$VERSION_FILE\" 2>/dev/null)\n\ncase \"${AUTO_UPDATE}\" in 1|true|TRUE|True) DO_UPDATE=1 ;; *) DO_UPDATE=0 ;; esac\n\n# Pinned version: BOT_VERSION=0.9.0 (or v0.9.0) installs exactly that release, independent of AUTO_UPDATE. Empty / \"latest\" = newest release.\nPINNED=\"\"\ncase \"$(printf '%s' \"${BOT_VERSION}\" | tr 'A-Z' 'a-z')\" in\n    ''|latest) ;;\n    *) PINNED=\"v${BOT_VERSION#[vV]}\"; DO_UPDATE=1 ;;\nesac\n\nif [ \"$DO_UPDATE\" = \"1\" ] || [ ! -f \"$JAR\" ]; then\n    [ \"$DO_UPDATE\" = \"0\" ] && warn \"No jar found - downloading the latest version although auto-update is disabled.\"\n    if [ -n \"$PINNED\" ]; then\n        TAG=\"$PINNED\"; log \"Pinned version requested: ${PINNED#v}\"\n    else\n        TAG=$(latest_tag)\n    fi\n    if [ -z \"$TAG\" ]; then\n        warn \"Could not determine the version of ${REPO} - starting the existing version.\"\n    elif [ -f \"$JAR\" ] && [ \"${TAG#v}\" = \"$CURRENT\" ]; then\n        log \"Already up to date (${CURRENT}).\"\n    else\n        log \"Updating ${CURRENT:-unknown} -> ${TAG#v} ...\"\n        if download_release \"$TAG\"; then\n            log \"Installed version ${TAG#v} (previous version kept as JMusicBot.previous.jar).\"\n        else\n            warn \"Download failed - starting the existing version.\"\n        fi\n    fi\nelse\n    log \"Auto-update disabled - starting version ${CURRENT:-unknown}.\"\nfi\n\nif [ ! -f \"$JAR\" ]; then\n    fail \"No JMusicBot.jar present and the download failed.\"\n    exit 1\nfi\n\n[ \"$1\" = \"--no-start\" ] && exit 0\n\n# ======================= 2) Token / owner check =======================\n\n# Removes CR/LF, surrounding spaces and quotes, and a leading \"Bot \" (common copy/paste mistakes).\nclean() {\n    printf '%s' \"$1\" | tr -d '\\r\\n' | sed -E -e 's/^[[:space:]]+//' -e 's/[[:space:]]+$//' \\\n        -e 's/^\"(.*)\"$/\\1/' -e \"s/^'(.*)'\\$/\\\\1/\" -e 's/^[Bb][Oo][Tt][[:space:]]+//' -e 's/[[:space:]]+$//'\n}\n\nTOKEN=$(clean \"$BOT_TOKEN\")\nOWNER=$(clean \"$BOT_OWNER\")\n\nif [ -z \"$TOKEN\" ]; then\n    fail \"The 'Discord Bot Token' variable is empty. Get a token in the Discord Developer Portal (Bot -> Reset Token) and enter it in the panel.\"\n    exit 1\nfi\n[ \"$TOKEN\" != \"$BOT_TOKEN\" ] && warn \"The token contained spaces, quotes or a 'Bot ' prefix - cleaned it up.\"\n\nif ! printf '%s' \"$TOKEN\" | grep -Eq '^[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{20,}$'; then\n    warn \"The value (length ${#TOKEN}) does not look like a bot token (expected: three parts separated by dots).\"\n    warn \"Application ID, Public Key and Client Secret are NOT a bot token. Use Bot -> Reset Token.\"\nfi\n\ncase \"$OWNER\" in\n    ''|*[!0-9]*) warn \"The owner ID '${OWNER}' does not consist of digits only.\" ;;\n    *) [ \"${#OWNER}\" -lt 17 ] && warn \"The owner ID has only ${#OWNER} digits (Discord IDs have 17 to 20).\" ;;\nesac\n\n# Ask Discord whether the token is valid. 401 = invalid -> stop with a clear message instead of a silent exit.\nTOKEN_OK=0\nHDR_FILE=\".discord-auth.tmp\"; BODY_FILE=\".discord-check.tmp\"\n( umask 077; printf 'Authorization: Bot %s\\n' \"$TOKEN\" > \"$HDR_FILE\" )\nCODE=$(curl -s --max-time 15 -o \"$BODY_FILE\" -w '%{http_code}' -H \"@${HDR_FILE}\" \"https://discord.com/api/v10/users/@me\" 2>/dev/null)\nBOT_NAME=$(grep -o '\"username\": *\"[^\"]*\"' \"$BODY_FILE\" 2>/dev/null | head -n1 | sed -E 's/.*: *\"([^\"]*)\"$/\\1/')\nrm -f \"$HDR_FILE\" \"$BODY_FILE\"\n\ncase \"$CODE\" in\n    200) TOKEN_OK=1; log \"Discord accepted the token (bot: ${BOT_NAME:-?}).\" ;;\n    401)\n        fail \"Discord rejected the bot token (HTTP 401). Without this check the bot would exit silently without an error message.\"\n        fail \"Fix: Discord Developer Portal -> your application -> Bot -> 'Reset Token', copy the new token\"\n        fail \"and paste it into 'Discord Bot Token' on the Startup page (no quotes, no 'Bot ' prefix).\"\n        exit 1 ;;\n    429) warn \"Discord reported a rate limit (429) - token check skipped.\" ;;\n    *)   warn \"Token check not possible (HTTP status '${CODE:-none}') - starting anyway.\" ;;\nesac\n\n# ======================= 3) Settings =======================\n# JMusicBot >= 0.10.0 reads DISCORD_TOKEN, DISCORD_OWNER and CONFIG_FORCE_<setting> (dots -> underscores) from the environment.\n# The values win over config.txt and are never written into it. Empty values are ignored by the bot.\nexport DISCORD_TOKEN=\"$TOKEN\"\nexport DISCORD_OWNER=\"$OWNER\"\ncfg() { [ -n \"$2\" ] && export \"CONFIG_FORCE_$1=$2\"; return 0; }\ncfg commands_prefix                   \"${BOT_PREFIX}\"\ncfg commands_altPrefix                \"${BOT_ALT_PREFIX}\"\ncfg presence_game                     \"${BOT_GAME}\"\ncfg presence_status                   \"${BOT_STATUS}\"\ncfg presence_songInStatus             \"${BOT_SONG_STATUS}\"\ncfg nowPlaying_images                 \"${BOT_NPIMAGES}\"\ncfg nowPlaying_showProgressBar        \"${BOT_PROGRESS_BAR}\"\ncfg voice_stayInChannel               \"${BOT_STAY_IN_CHANNEL}\"\ncfg voice_aloneTimeUntilStopSeconds   \"${BOT_ALONE_TIME}\"\ncfg playback_maxTrackSeconds          \"${BOT_MAXTIME}\"\ncfg playback_youtube_useOAuth         \"${BOT_YT_OAUTH}\"\ncfg playback_spotify_enabled          \"${BOT_SPOTIFY}\"\ncfg playback_spotify_login            \"${BOT_SPOTIFY_LOGIN}\"\ncfg proxy_host                        \"${BOT_PROXY_HOST}\"\ncfg proxy_port                        \"${BOT_PROXY_PORT}\"\ncfg proxy_lavaplayer                  \"${BOT_PROXY_LAVAPLAYER}\"\ncfg logging_level                     \"${BOT_LOG_LEVEL}\"\n\n# Versions before 0.10.0 (only relevant when a version is pinned for testing) know no environment variables:\n# put token and owner into an existing config.txt instead. Nothing else in the file is touched.\nVER_NOW=$(cat \"$VERSION_FILE\" 2>/dev/null)\nif [ -n \"$VER_NOW\" ] && ver_lt \"$VER_NOW\" \"0.10.0\"; then\n    warn \"Version ${VER_NOW} does not support environment variables - writing token/owner into config.txt, the other panel settings do not apply.\"\n    if [ -f \"$CONFIG\" ]; then\n        esc() { printf '%s' \"$1\" | sed -e 's/[\\\\&#]/\\\\&/g'; }\n        sed -i -E \"s#^([[:space:]]*)token[[:space:]]*=.*#\\1token = \\\"$(esc \"$TOKEN\")\\\"#\" \"$CONFIG\"\n        [ -n \"$OWNER\" ] && sed -i -E \"s#^([[:space:]]*)owner[[:space:]]*=.*#\\1owner = $(esc \"$OWNER\")#\" \"$CONFIG\"\n    fi\nfi\n\n[ -f \"$CONFIG\" ] || log \"No config.txt found - the bot will create one with default settings.\"\n\n# ======================= 4) Memory + start =======================\n# Heap = RAM limit minus a fixed buffer (MEMORY_BUFFER_GB, default 8 GB) for audio, native libraries and the system.\n# If the buffer leaves no usable heap (< 256 MB or < 25% of the limit), fall back to 75% of the limit.\nBUF_GB=\"${MEMORY_BUFFER_GB:-8}\"\ncase \"$BUF_GB\" in ''|*[!0-9]*) BUF_GB=8 ;; esac\ncase \"$SERVER_MEMORY\" in ''|*[!0-9]*) SERVER_MEMORY=0 ;; esac\nif [ \"$SERVER_MEMORY\" -gt 0 ]; then\n    HEAP=$(( SERVER_MEMORY - BUF_GB * 1024 ))\n    if [ \"$HEAP\" -lt 256 ] || [ \"$HEAP\" -lt $(( SERVER_MEMORY / 4 )) ]; then\n        HEAP=$(( SERVER_MEMORY * 75 / 100 ))\n        [ \"$HEAP\" -lt 128 ] && HEAP=128\n        MEM_NOTE=\"buffer of ${BUF_GB} GB does not fit the limit - falling back to 75%\"\n    else\n        MEM_NOTE=\"buffer ${BUF_GB} GB\"\n    fi\n    DIRECT=$(( SERVER_MEMORY * 10 / 100 ))\n    [ \"$DIRECT\" -lt 64 ] && DIRECT=64\n    XMS=128; [ \"$HEAP\" -lt \"$XMS\" ] && XMS=\"$HEAP\"\n    MEM_OPTS=\"-Xms${XMS}M -Xmx${HEAP}M -XX:MaxDirectMemorySize=${DIRECT}M -XX:+ExitOnOutOfMemoryError\"\n    log \"Memory limit ${SERVER_MEMORY} MB -> Java heap max ${HEAP} MB (${MEM_NOTE}), direct memory max ${DIRECT} MB.\"\nelse\n    MEM_OPTS=\"-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError\"\n    log \"No memory limit detected - Java may use up to 75% of the available memory.\"\nfi\n\n# Run the bot as a child process and forward the stop signal, so Pterodactyl's stop (^C) shuts it down cleanly.\nBOT_PID=\"\"\nforward_signal() { [ -n \"$BOT_PID\" ] && kill -s TERM \"$BOT_PID\" 2>/dev/null; }\ntrap forward_signal INT TERM\n\nSTARTED=$(date +%s)\njava -Dfile.encoding=UTF-8 -Dnogui=true --enable-native-access=ALL-UNNAMED ${MEM_OPTS} ${JAVA_OPTS} -jar \"$JAR\" <&0 &\nBOT_PID=$!\nRC=0\nwhile kill -0 \"$BOT_PID\" 2>/dev/null; do\n    wait \"$BOT_PID\"; RC=$?\ndone\nELAPSED=$(( $(date +%s) - STARTED ))\n\nif [ \"$RC\" -eq 0 ] && [ \"$ELAPSED\" -lt 30 ]; then\n    warn \"The bot exited after ${ELAPSED}s without an error message (exit code 0).\"\n    if [ \"$TOKEN_OK\" = \"1\" ]; then\n        warn \"The token was accepted by Discord. Next steps: set Log Level to debug, enable 'Message Content Intent'\"\n        warn \"under Bot in the Developer Portal, and try an older release via the 'Bot Version' variable.\"\n    else\n        warn \"The token could not be checked beforehand - an invalid token is the most common cause of a silent exit.\"\n    fi\nfi\nexit \"$RC\"\nLAUNCHER_EOF\nchmod +x launcher.sh\n\n# Always fetch the newest release on (re)install. config.txt and Playlists are kept.\nAUTO_UPDATE=1 BOT_VERSION=latest bash ./launcher.sh --no-start\necho \"Installation completed.\"\n",
+            "container": "ghcr.io/pterodactyl/installers:debian_bookworm",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "[REQUIRED] Discord Bot Token",
+            "description": "Bot token from the Discord Developer Portal (Bot -> Reset Token). Not the Application ID, Public Key or Client Secret.",
+            "env_variable": "BOT_TOKEN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "[REQUIRED] Bot Owner ID",
+            "description": "Your Discord user ID (17 to 20 digits).",
+            "env_variable": "BOT_OWNER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|digits_between:17,20",
+            "field_type": "text"
+        },
+        {
+            "name": "Auto Update (GitHub Latest)",
+            "description": "1 = on every start the newest GitHub release is checked and installed automatically. 0 = start the installed version.",
+            "env_variable": "AUTO_UPDATE",
+            "default_value": "1",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Version",
+            "description": "latest = newest release. A fixed version such as 0.9.0 installs exactly that release, even if Auto Update is off. Useful to test older versions.",
+            "env_variable": "BOT_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "GitHub Repository",
+            "description": "Source of the releases (owner/repo).",
+            "env_variable": "GITHUB_REPO",
+            "default_value": "arif-banai/MusicBot",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|string|regex:/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Prefix",
+            "description": "Use @mention for mentions or a character like ! or .",
+            "env_variable": "BOT_PREFIX",
+            "default_value": "@mention",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Alternate Prefix",
+            "description": "A second prefix that also works. NONE disables it.",
+            "env_variable": "BOT_ALT_PREFIX",
+            "default_value": "NONE",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Default Game",
+            "description": "DEFAULT = built-in status text, NONE = no status text.",
+            "env_variable": "BOT_GAME",
+            "default_value": "DEFAULT",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:20",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Default Status",
+            "description": "",
+            "env_variable": "BOT_STATUS",
+            "default_value": "ONLINE",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:ONLINE,IDLE,DND,INVISIBLE",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Show Song in Status",
+            "description": "Shows the current song as the bot status. Works best if the bot plays on one server only.",
+            "env_variable": "BOT_SONG_STATUS",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Show Images for Now Playing",
+            "description": "",
+            "env_variable": "BOT_NPIMAGES",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Show Progress Bar",
+            "description": "Progress bar in the now playing panel (refreshes every 10 seconds).",
+            "env_variable": "BOT_PROGRESS_BAR",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Stay In Channel",
+            "description": "",
+            "env_variable": "BOT_STAY_IN_CHANNEL",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Alone Time Until Disconnect",
+            "description": "Seconds the bot waits alone in a voice channel before it leaves. 0 = disabled.",
+            "env_variable": "BOT_ALONE_TIME",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer",
+            "field_type": "text"
+        },
+        {
+            "name": "Bot Max Song Length",
+            "description": "Longest allowed song in seconds. 0 = no limit.",
+            "env_variable": "BOT_MAXTIME",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer",
+            "field_type": "text"
+        },
+        {
+            "name": "YouTube OAuth Login",
+            "description": "Set to true if YouTube fails with \"Sign in to confirm you're not a bot\". The bot prints a code on the next start; enter it at https://www.google.com/device with a separate Google account.",
+            "env_variable": "BOT_YT_OAUTH",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Spotify Links",
+            "description": "Recognize Spotify track, album and playlist links and play them from YouTube (JMusicBot 0.11.0 or newer).",
+            "env_variable": "BOT_SPOTIFY",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Spotify Login",
+            "description": "Log in so private playlists and Liked Songs work. The login is stored in spotifycookie.txt.",
+            "env_variable": "BOT_SPOTIFY_LOGIN",
+            "default_value": "false",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Proxy Host",
+            "description": "Optional HTTP proxy (SOCKS is not supported). Leave empty for no proxy.",
+            "env_variable": "BOT_PROXY_HOST",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        },
+        {
+            "name": "Proxy Port",
+            "description": "",
+            "env_variable": "BOT_PROXY_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:0,65535",
+            "field_type": "text"
+        },
+        {
+            "name": "Proxy For Audio Sources",
+            "description": "true = YouTube, SoundCloud and so on go through the proxy. Empty = leave unchanged.",
+            "env_variable": "BOT_PROXY_LAVAPLAYER",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|in:true,false",
+            "field_type": "text"
+        },
+        {
+            "name": "Log Level",
+            "description": "",
+            "env_variable": "BOT_LOG_LEVEL",
+            "default_value": "info",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:off,error,warn,info,debug,trace,all",
+            "field_type": "text"
+        },
+        {
+            "name": "Java Memory Buffer (GB)",
+            "description": "Memory in GB that stays free of the server memory limit for audio, native libraries and the system. Java heap = limit minus buffer. If the buffer does not fit the limit, 75% of the limit is used.",
+            "env_variable": "MEMORY_BUFFER_GB",
+            "default_value": "8",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|integer|between:0,1024",
+            "field_type": "text"
+        },
+        {
+            "name": "Java Options",
+            "description": "Additional JVM flags, empty by default. The project recommends -XX:+UseZGC -XX:+AlwaysPreTouch against audio stutter.",
+            "env_variable": "JAVA_OPTS",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:255",
+            "field_type": "text"
+        }
+    ]
+}
